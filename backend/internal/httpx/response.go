@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"canteen-menu/internal/apperr"
+	
 	"encoding/json"
 	"net/http"
 )
@@ -13,6 +14,7 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func WriteError(w http.ResponseWriter, err error) {
+	
 	ae := apperr.From(err)
 	WriteJSON(w, ae.Status, map[string]string{
 		"error":   ae.Code,

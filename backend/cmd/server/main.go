@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"canteen-menu/internal/delivery"
@@ -28,6 +29,12 @@ func main() {
 	if frontend == "" {
 		frontend = "http://localhost:5173"
 	}
+	frontendOrigins := make([]string, 0)
+	for _, origin := range strings.Split(frontend, ",") {
+		if origin = strings.TrimSpace(origin); origin != "" {
+			frontendOrigins = append(frontendOrigins, origin)
+		}
+	}
 
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dbURL)
@@ -47,7 +54,7 @@ func main() {
 
 	menuRepo := postgres.NewMenuRepo(pool)
 	handler := delivery.NewMenuHandler(menuRepo)
-	router := delivery.NewRouter(handler, frontend)
+	router := delivery.NewRouter(handler, frontendOrigins)
 
 	srv := &http.Server{
 		Addr:         ":" + port,

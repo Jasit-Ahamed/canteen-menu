@@ -41,7 +41,7 @@ cd backend
 # Set the database URL (Replace YOUR_PASSWORD with your actual postgres password)
 $env:DATABASE_URL = "postgres://postgres:YOUR_PASSWORD@localhost:5432/canteen?sslmode=disable"
 $env:PORT = "8080"
-$env:FRONTEND_ORIGIN = "http://localhost:5173"
+$env:FRONTEND_ORIGIN = "http://localhost:5173,http://192.168.3.248:5173"
 
 # Run the server (This will auto-apply the migration SQL on startup)
 go run ./cmd/server

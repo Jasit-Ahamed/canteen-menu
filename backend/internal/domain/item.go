@@ -24,6 +24,7 @@ type MenuItem struct {
 	Day  Day
 	Name string
 	Type Type
+	ImageURL string
 }
 
 func (d Day) Valid() bool {
@@ -46,5 +47,6 @@ func (it MenuItem) Validate() error {
 	if !it.Type.Valid() {
 		return ErrInvalidType
 	}
+
 	return nil
 }
