@@ -8,6 +8,7 @@ import (
 
 func NewRouter(h *MenuHandler, allowedOrigin string) *chi.Mux {
 	r := chi.NewRouter()
+	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{allowedOrigin},

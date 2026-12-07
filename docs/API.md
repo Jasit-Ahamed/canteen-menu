@@ -1,6 +1,6 @@
 # Canteen Menu - API Contract
 
-**Base URL (Local):** `http://localhost:8080`  
+**Base URL (Local):** `http://localhost:8080/api/menu`  
 **CORS Policy:** Allows `http://localhost:5173` (React Frontend)
 
 ---
