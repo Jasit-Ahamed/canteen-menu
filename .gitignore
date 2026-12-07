@@ -1,0 +1,19 @@
+# Environment Variables (NEVER PUSH THIS)
+.env
+.env.local
+
+# Node modules (Frontend)
+node_modules/
+dist/
+
+# Go binaries
+backend/server
+backend/*.exe
+
+# Database dumps
+*.dump
+
+# Editor settings
+.vscode/
+.idea/
+.DS_Store
