@@ -45,7 +45,7 @@ $env:FRONTEND_ORIGIN = "http://localhost:5173"
 
 # Run the server (This will auto-apply the migration SQL on startup)
 go run ./cmd/server
-The API is now running at http://localhost:8080.
+The API is now running at http://localhost:8080/api/menu.
 3. Frontend Setup (React)
 Open a second terminal and go to the frontend folder:
 cd frontend
