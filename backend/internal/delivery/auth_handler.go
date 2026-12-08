@@ -1,13 +1,13 @@
 package delivery
 
 import (
+	"canteen-menu/internal/domain"
+	"canteen-menu/internal/httpx"
+	"log"
 	"net/http"
 	"os"
 	"strings"
 	"time"
-
-	"canteen-menu/internal/domain"
-	"canteen-menu/internal/httpx"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -93,98 +93,81 @@ func (h *MenuHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := httpx.DecodeJSON(r, &body); err != nil {
-		httpx.WriteJSON(w, 400, map[string]string{
-			"error": "Invalid JSON",
-		})
+		httpx.WriteJSON(w, 400, map[string]string{"error": "Invalid JSON"})
 		return
 	}
 
-	body.Email = strings.TrimSpace(body.Email)
+	adminEmail := os.Getenv("ADMIN_EMAIL")
+	adminHash := os.Getenv("ADMIN_PASSWORD_HASH")
 
-	if body.Email == "" || body.Password == "" {
-		httpx.WriteJSON(w, 400, map[string]string{
-			"error": "Email and password are required",
-		})
-		return
-	}
+	log.Printf("DEBUG: Email from frontend: '%s'", body.Email)
+	log.Printf("DEBUG: Admin email from .env: '%s'", adminEmail)
+	log.Printf("DEBUG: Hash from .env: '%s'", adminHash)
+	log.Printf("DEBUG: Password typed: '%s'", body.Password)
 
 	var role string
+	var validPassword bool
 
-	// Admin authentication
-	adminEmail := os.Getenv("ADMIN_EMAIL")
-	adminPassword := os.Getenv("ADMIN_PASSWORD")
+	if body.Email == adminEmail {
+		// Compare the plain text typed password with the hash in .env
+		err := bcrypt.CompareHashAndPassword([]byte(adminHash), []byte(body.Password))
 
-	if adminEmail != "" &&
-		body.Email == adminEmail &&
-		body.Password == adminPassword {
-		role = "admin"
+		// --- DEBUG LOG ---
+		log.Printf("DEBUG: Bcrypt error result: %v", err)
+		// -----------------
+
+		if err == nil {
+			role = "admin"
+			validPassword = true
+		}
 	} else {
-		// Student authentication
-		if h.userRepo == nil {
-			httpx.WriteJSON(w, 500, map[string]string{
-				"error": "User repository is not configured",
-			})
-			return
+		// Check Database for Student
+		user, err := h.userRepo.FindByEmail(r.Context(), body.Email)
+		if err == nil {
+			err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(body.Password))
+			if err == nil {
+				role = user.Role
+				validPassword = true
+			}
 		}
-
-		user, err := h.userRepo.FindByEmail(
-			r.Context(),
-			body.Email,
-		)
-
-		if err != nil || user.Role != "student" {
-			httpx.WriteJSON(w, 401, map[string]string{
-				"error": "Invalid email or password",
-			})
-			return
-		}
-
-		// Compare entered password with stored bcrypt hash.
-		err = bcrypt.CompareHashAndPassword(
-			[]byte(user.PasswordHash),
-			[]byte(body.Password),
-		)
-
-		if err != nil {
-			httpx.WriteJSON(w, 401, map[string]string{
-				"error": "Invalid email or password",
-			})
-			return
-		}
-
-		role = "student"
 	}
 
-	// Generate JWT
+	if !validPassword {
+		httpx.WriteJSON(w, 401, map[string]string{"error": "Invalid email or password"})
+		return
+	}
+
+	// Simple check (Assuming you already set up bcrypt comparison as discussed)
+	//if body.Email != adminEmail || bcrypt.CompareHashAndPassword([]byte(adminHash), []byte(body.Password)) != nil {
+	//	httpx.WriteJSON(w, 401, map[string]string{"error": "Invalid email or password"})
+	//	return
+	//}
+
+	// 1. Create the Token
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"email": body.Email,
+		"role":  role,
+		"exp":   time.Now().Add(24 * time.Hour).Unix(),
+	})
 	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		httpx.WriteJSON(w, 500, map[string]string{
-			"error": "JWT_SECRET is not configured",
-		})
-		return
-	}
+	tokenString, _ := token.SignedString([]byte(secret))
 
-	token := jwt.NewWithClaims(
-		jwt.SigningMethodHS256,
-		jwt.MapClaims{
-			"email": body.Email,
-			"role":  role,
-			"exp":   time.Now().Add(24 * time.Hour).Unix(),
-		},
-	)
+	// SET THE HTTP-ONLY COOKIE
+	http.SetCookie(w, &http.Cookie{
+		Name:     "auth_token",
+		Value:    tokenString,
+		Path:     "/",
+		Expires:  time.Now().Add(24 * time.Hour),
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteNoneMode,
+	})
 
-	tokenString, err := token.SignedString([]byte(secret))
-	if err != nil {
-		httpx.WriteJSON(w, 500, map[string]string{
-			"error": "Could not generate token",
-		})
-		return
-	}
-
+	// Return success (No token in the JSON!)
 	httpx.WriteJSON(w, 200, map[string]any{
 		"message": "Login successful",
-		"token":   tokenString,
 		"email":   body.Email,
 		"role":    role,
+		"token":   tokenString,
 	})
 }

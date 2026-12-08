@@ -9,15 +9,43 @@ func TestMenuItem_Validate(t *testing.T) {
 		wantErr error
 	}{
 		// Valid items
-		{"valid breakfast", MenuItem{Day: Monday, Meal: Breakfast, Name: "Pancakes", Type: Veg}, nil},
-		{"valid lunch", MenuItem{Day: Tuesday, Meal: Lunch, Name: "Paneer", Type: Veg}, nil},
-		{"valid dinner", MenuItem{Day: Friday, Meal: Dinner, Name: "Chicken", Type: NonVeg}, nil},
+		{
+			name:    "valid single day",
+			item:    MenuItem{Day: []Day{Monday}, Meal: Breakfast, Name: "Pancakes", Type: Veg},
+			wantErr: nil,
+		},
+		{
+			name:    "valid multiple days",
+			item:    MenuItem{Day: []Day{Monday, Wednesday, Friday}, Meal: Lunch, Name: "Paneer", Type: Veg},
+			wantErr: nil,
+		},
 		
 		// Invalid items
-		{"bad day", MenuItem{Day: "funday", Meal: Lunch, Name: "Pizza", Type: Veg}, ErrInvalidDay},
-		{"bad meal", MenuItem{Day: Monday, Meal: "midnight_snack", Name: "Pizza", Type: Veg}, ErrInvaildMeal}, // New test
-		{"empty name", MenuItem{Day: Monday, Meal: Lunch, Name: "", Type: Veg}, ErrInvalidName},
-		{"bad type", MenuItem{Day: Monday, Meal: Lunch, Name: "Paneer", Type: "meat"}, ErrInvalidType},
+		{
+			name:    "empty days array",
+			item:    MenuItem{Day: []Day{}, Meal: Lunch, Name: "Pizza", Type: Veg},
+			wantErr: ErrInvalidDay, // Ensure your Validate() returns this for empty arrays
+		},
+		{
+			name:    "contains invalid day",
+			item:    MenuItem{Day: []Day{Monday, "funday"}, Meal: Lunch, Name: "Pizza", Type: Veg},
+			wantErr: ErrInvalidDay,
+		},
+		{
+			name:    "bad meal",
+			item:    MenuItem{Day: []Day{Monday}, Meal: "midnight_snack", Name: "Pizza", Type: Veg},
+			wantErr: ErrInvaildMeal, 
+		},
+		{
+			name:    "empty name",
+			item:    MenuItem{Day: []Day{Monday}, Meal: Lunch, Name: "", Type: Veg},
+			wantErr: ErrInvalidName,
+		},
+		{
+			name:    "bad type",
+			item:    MenuItem{Day: []Day{Monday}, Meal: Lunch, Name: "Paneer", Type: "meat"},
+			wantErr: ErrInvalidType,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

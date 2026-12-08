@@ -1,16 +1,18 @@
 CREATE TABLE IF NOT EXISTS menu_items (
     id         BIGSERIAL PRIMARY KEY,
-    day        TEXT NOT NULL,
-    meal       TEXT NOT NULL DEFAULT 'breakfast',
+    meal       TEXT NOT NULL CHECK (meal IN ('breakfast', 'lunch', 'dinner')),
     name       TEXT NOT NULL,
     type       TEXT NOT NULL CHECK (type IN ('veg','non-veg')),
     image_url  TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (meal, name)
 );
 
-ALTER TABLE menu_items DROP CONSTRAINT IF EXISTS menu_items_day_name_key;
-CREATE UNIQUE INDEX IF NOT EXISTS menu_items_day_meal_name_key
-    ON menu_items (day, meal, name);
+CREATE TABLE IF NOT EXISTS item_days (
+    item_id    BIGINT REFERENCES menu_items(id) ON DELETE CASCADE,
+    day        TEXT NOT NULL,
+    PRIMARY KEY (item_id, day)
+);
 
 CREATE TABLE IF NOT EXISTS users (
     id            BIGSERIAL PRIMARY KEY,

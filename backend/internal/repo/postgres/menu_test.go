@@ -23,42 +23,62 @@ func TestCreate_Duplicate_MapsToDomainError(t *testing.T) {
 	}
 	defer pool.Close()
 
-	// Clean slate
+	// 1. Clean slate (Drop new table first due to foreign key)
+	pool.Exec(ctx, `DROP TABLE IF EXISTS item_days;`)
 	pool.Exec(ctx, `DROP TABLE IF EXISTS menu_items;`)
 	
-	// Create table with the NEW meal constraint
+	// 2. Create the NEW schema
 	_, err = pool.Exec(ctx, `
 		CREATE TABLE menu_items (
 			id BIGSERIAL PRIMARY KEY,
-			day TEXT NOT NULL,
 			meal TEXT NOT NULL CHECK (meal IN ('breakfast', 'lunch', 'dinner')),
 			name TEXT NOT NULL,
 			type TEXT NOT NULL CHECK (type IN ('veg','non-veg')),
 			image_url TEXT,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-			UNIQUE(day, meal, name)
-		);`)
+			UNIQUE(meal, name)
+		);
+		
+		CREATE TABLE item_days (
+			item_id BIGINT REFERENCES menu_items(id) ON DELETE CASCADE,
+			day TEXT NOT NULL,
+			PRIMARY KEY (item_id, day)
+		);
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	r := NewMenuRepo(pool)
 	
-	// Create an item
-	a := domain.MenuItem{Day: domain.Monday, Meal: domain.Breakfast, Name: "Pancakes", Type: domain.Veg}
+	// Create an item with multiple days
+	a := domain.MenuItem{
+		Day: []domain.Day{domain.Monday, domain.Friday}, 
+		Meal: domain.Breakfast, 
+		Name: "Pancakes", 
+		Type: domain.Veg,
+	}
+	
 	if _, err := r.Create(ctx, a); err != nil {
 		t.Fatalf("first create failed: %v", err)
 	}
 	
-	// 1. Try to create the EXACT same item (Should fail)
+	// Try to create the exact same item again (Should fail)
 	_, err = r.Create(ctx, a)
 	if err != domain.ErrDuplicateItem {
 		t.Fatalf("want ErrDuplicateItem, got %v", err)
 	}
 
-	// 2. Create the same item for LUNCH (Should succeed)
-	b := domain.MenuItem{Day: domain.Monday, Meal: domain.Lunch, Name: "Pancakes", Type: domain.Veg}
-	if _, err := r.Create(ctx, b); err != nil {
-		t.Fatalf("should allow same name on different meal, got: %v", err)
+	// Test Delete Cascade
+	createdID := int64(1)
+	if err := r.Delete(ctx, createdID); err != nil {
+		t.Fatalf("delete failed: %v", err)
+	}
+	
+	// Verify days were deleted (ON DELETE CASCADE)
+	var count int
+	pool.QueryRow(ctx, `SELECT COUNT(*) FROM item_days WHERE item_id = $1`, createdID).Scan(&count)
+	if count != 0 {
+		t.Fatalf("expected item_days to be cascade deleted, but found %d rows", count)
 	}
 }

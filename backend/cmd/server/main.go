@@ -55,7 +55,7 @@ func main() {
 	menuRepo := postgres.NewMenuRepo(pool)
 	userRepo := postgres.NewUserRepo(pool)
 	handler := delivery.NewMenuHandler(menuRepo, userRepo)
-	router := delivery.NewRouter(handler, frontendOrigins)
+	router := delivery.NewRouter(handler)
 
 	srv := &http.Server{
 		Addr:         ":" + port,

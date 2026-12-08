@@ -1,5 +1,7 @@
 package domain
 
+import "errors"
+
 type Day string
 
 const (
@@ -32,7 +34,7 @@ const (
 
 type MenuItem struct {
 	ID   int64
-	Day  Day
+	Day  []Day
 	Meal  Meal
 	Name string
 	Type Type
@@ -50,8 +52,13 @@ func (d Day) Valid() bool {
 func (t Type) Valid() bool { return t == Veg || t == NonVeg }
 
 func (it MenuItem) Validate() error {
-	if !it.Day.Valid() {
-		return ErrInvalidDay
+	if len(it.Day) == 0 {
+		return errors.New("at least one day is required")
+	}
+	for _, d := range it.Day {
+		if !d.Valid() {
+			return ErrInvalidDay
+		}
 	}
 	if !it.Meal.Valid() { // <-- NEW
 		return ErrInvaildMeal
