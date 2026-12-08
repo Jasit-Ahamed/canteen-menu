@@ -9,14 +9,24 @@ import (
 	"canteen-menu/internal/repo"
 )
 
-type MenuHandler struct{ repo repo.MenuRepository }
+type MenuHandler struct {
+	repo     repo.MenuRepository
+	userRepo repo.UserRepository
+}
 
-func NewMenuHandler(r repo.MenuRepository) *MenuHandler { return &MenuHandler{repo: r} }
+func NewMenuHandler(r repo.MenuRepository, userRepos ...repo.UserRepository) *MenuHandler {
+	h := &MenuHandler{repo: r}
+	if len(userRepos) > 0 {
+		h.userRepo = userRepos[0]
+	}
+	return h
+}
 
 // Updated struct to accept image_url from the frontend JSON
 type itemBody struct {
 	Day      string `json:"day"`
 	Name     string `json:"name"`
+	Meal     string `json:"meal"`
 	Type     string `json:"type"`
 	ImageURL string `json:"image_url"`
 }
@@ -48,20 +58,21 @@ func (h *MenuHandler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, apperr.NewValidation("invalid JSON body"))
 		return
 	}
-	
+
 	// Added ImageURL here
 	it := domain.MenuItem{
-		Day:      domain.Day(b.Day), 
-		Name:     b.Name, 
+		Day:      domain.Day(b.Day),
+		Name:     b.Name,
+		Meal:     domain.Meal(b.Meal),
 		Type:     domain.Type(b.Type),
 		ImageURL: b.ImageURL,
 	}
-	
+
 	if err := it.Validate(); err != nil {
 		httpx.WriteError(w, err)
 		return
 	}
-	
+
 	created, err := h.repo.Create(r.Context(), it)
 	if err != nil {
 		httpx.WriteError(w, err)
@@ -76,27 +87,28 @@ func (h *MenuHandler) Update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, apperr.NewValidation("invalid id"))
 		return
 	}
-	
+
 	var b itemBody
 	if err := httpx.DecodeJSON(r, &b); err != nil {
 		httpx.WriteError(w, apperr.NewValidation("invalid JSON body"))
 		return
 	}
-	
+
 	// Added ImageURL here as well
 	it := domain.MenuItem{
-		ID:       id, 
-		Day:      domain.Day(b.Day), 
-		Name:     b.Name, 
+		ID:       id,
+		Day:      domain.Day(b.Day),
+		Name:     b.Name,
+		Meal:     domain.Meal(b.Meal),
 		Type:     domain.Type(b.Type),
 		ImageURL: b.ImageURL,
 	}
-	
+
 	if err := it.Validate(); err != nil {
 		httpx.WriteError(w, err)
 		return
 	}
-	
+
 	updated, err := h.repo.Update(r.Context(), it)
 	if err != nil {
 		httpx.WriteError(w, err)

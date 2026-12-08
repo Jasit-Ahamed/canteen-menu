@@ -8,4 +8,8 @@ var (
 	ErrInvalidType   = errors.New("type must be veg or non-veg")
 	ErrItemNotFound  = errors.New("menu item not found")
 	ErrDuplicateItem = errors.New("item already exists on this day")
+	ErrInvaildMeal = errors.New("invalid meal type")
+	ErrInvalidEmail = errors.New("Invaild Email")
+	ErrInvalidPassword = errors.New("Invaild Password")
+
 )
