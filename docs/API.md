@@ -23,7 +23,7 @@ All **write** operations (POST, PUT, DELETE) and **image uploads** require a Bea
 ```json
 {
   "id": 1,
-  "day": "monday",
+  "days": ["monday", "friday"],
   "meal": "breakfast",
   "name": "Pancakes",
   "type": "veg",
@@ -31,7 +31,7 @@ All **write** operations (POST, PUT, DELETE) and **image uploads** require a Bea
 }
 Field Rules:
 
-day: monday, tuesday, wednesday, thursday, friday, saturday, sunday.
+days: one or more of monday, tuesday, wednesday, thursday, friday, saturday, sunday.
 
 meal: breakfast, lunch, dinner.
 
@@ -55,7 +55,7 @@ UNAUTHORIZED: Missing or invalid token (401).
 
 NOT_FOUND: Item does not exist (404).
 
-DUPLICATE_ITEM: Same name on same day AND meal (409).
+DUPLICATE_ITEM: Same name and meal (409).
 
 INTERNAL: Server error (500).
 
@@ -114,7 +114,7 @@ json
   "items": [
     {
       "id": 1,
-      "day": "monday",
+      "days": ["monday", "friday"],
       "meal": "breakfast",
       "name": "Pancakes",
       "type": "veg",
@@ -145,7 +145,7 @@ Endpoint: POST /api/menu
 Request Body
 json
 {
-  "day": "monday",
+  "days": ["monday", "friday"],
   "meal": "lunch",
   "name": "Paneer Tikka",
   "type": "veg",
@@ -155,13 +155,13 @@ Success Response (201 Created)
 Returns the newly created item (including the auto-generated id).
 
 Error Responses
-400 Bad Request (Invalid meal or day)
-409 Conflict (Duplicate rule: same name on same day AND meal)
+400 Bad Request (Invalid meal or days)
+409 Conflict (Duplicate rule: same name and meal)
 
 json
 {
   "error": "DUPLICATE_ITEM",
-  "message": "item already exists on this day"
+  "message": "item already exists for this meal"
 }
 6. Update a Menu Item (Admin Only)
 Updates an existing item.
