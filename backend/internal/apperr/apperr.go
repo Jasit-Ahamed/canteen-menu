@@ -27,10 +27,14 @@ func From(err error) *AppError {
 		return &AppError{"NOT_FOUND", err.Error(), 404}
 	case errors.Is(err, domain.ErrDuplicateItem):
 		return &AppError{"DUPLICATE_ITEM", err.Error(), 409}
+		
+	// Add the new meal error here:
 	case errors.Is(err, domain.ErrInvalidDay),
+	    errors.Is(err,domain.ErrInvaildMeal),
 		errors.Is(err, domain.ErrInvalidName),
 		errors.Is(err, domain.ErrInvalidType):
 		return &AppError{"VALIDATION", err.Error(), 400}
+		
 	default:
 		return &AppError{"INTERNAL", "internal server error", 500}
 	}
