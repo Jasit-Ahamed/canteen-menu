@@ -6,3 +6,13 @@ CREATE TABLE IF NOT EXISTS menu_items (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (day, name)
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    id            BIGSERIAL PRIMARY KEY,
+    full_name     TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE,
+    student_id    TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'student',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);

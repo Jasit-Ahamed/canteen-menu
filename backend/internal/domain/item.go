@@ -12,6 +12,17 @@ const (
 	Sunday    Day = "sunday"
 )
 
+type Meal string
+const (
+	Breakfast Meal = "breakfast"
+	Lunch     Meal = "lunch"
+	Dinner    Meal = "dinner"
+)
+
+func (m Meal) Valid() bool {
+	return m == Breakfast || m == Lunch || m == Dinner
+}
+
 type Type string
 
 const (
@@ -22,6 +33,7 @@ const (
 type MenuItem struct {
 	ID   int64
 	Day  Day
+	Meal  Meal
 	Name string
 	Type Type
 	ImageURL string
@@ -40,6 +52,9 @@ func (t Type) Valid() bool { return t == Veg || t == NonVeg }
 func (it MenuItem) Validate() error {
 	if !it.Day.Valid() {
 		return ErrInvalidDay
+	}
+	if !it.Meal.Valid() { // <-- NEW
+		return ErrInvaildMeal
 	}
 	if it.Name == "" || len(it.Name) > 80 {
 		return ErrInvalidName

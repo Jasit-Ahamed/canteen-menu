@@ -5,6 +5,18 @@
 
 ---
 
+
+
+## Authentication
+
+All **write** operations (POST, PUT, DELETE) and **image uploads** require a Bearer Token in the header:
+`Authorization: Bearer <YOUR_JWT_TOKEN>`
+
+- **Admin:** Full access. (Hardcoded via `.env`)
+- **Student:** Read-only access to the menu. Can register an account.
+
+---
+
 ## Data Models
 
 ### 1. Menu Item Object
@@ -12,21 +24,23 @@
 {
   "id": 1,
   "day": "monday",
-  "name": "Paneer Tikka",
-  "type": "veg"
+  "meal": "breakfast",
+  "name": "Pancakes",
+  "type": "veg",
+  "image_url": "/uploads/171234567.jpg"
 }
 Field Rules:
 
-id: Auto-generated integer.
+day: monday, tuesday, wednesday, thursday, friday, saturday, sunday.
 
-day: Must be lowercase. Valid values: monday, tuesday, wednesday, thursday, friday, saturday, sunday.
+meal: breakfast, lunch, dinner.
 
-name: String, 1 to 80 characters.
+type: veg, non-veg.
 
-type: Must be lowercase. Valid values: veg, non-veg.
+image_url: Optional. Can be "" if no image.
 
-### 2. Error Object
-All error responses (400, 404, 409, 500) return this exact JSON shape:
+2. Error Object
+All error responses (400, 401, 404, 409, 500) return this shape:
 
 json
 {
@@ -35,144 +49,140 @@ json
 }
 Error Codes:
 
-VALIDATION: Missing or invalid data (HTTP 400).
+VALIDATION: Missing/invalid data (400).
 
-NOT_FOUND: Item does not exist (HTTP 404).
+UNAUTHORIZED: Missing or invalid token (401).
 
-DUPLICATE_ITEM: The exact same item name already exists on that specific day (HTTP 409).
+NOT_FOUND: Item does not exist (404).
 
-INTERNAL: Server error (HTTP 500).
+DUPLICATE_ITEM: Same name on same day AND meal (409).
+
+INTERNAL: Server error (500).
 
 Endpoints
-1. Get All Menu Items
-Returns a list of all items. Can be filtered by day.
+1. Register a Student (Public)
+Creates a new student account. Password is hashed via Bcrypt.
+
+Endpoint: POST /api/register
+Headers: Content-Type: application/json
+
+Request Body
+json
+{
+  "full_name": "John Doe",
+  "email": "john@student.com",
+  "student_id": "STU-101",
+  "password": "mypassword123"
+}
+Success Response (201 Created)
+json
+{
+  "message": "Account created successfully",
+  "email": "john@student.com"
+}
+2. Login (Public)
+Authenticates a user (Admin or Student) and returns a JWT token.
+
+Endpoint: POST /api/login
+Headers: Content-Type: application/json
+
+Request Body
+json
+{
+  "email": "admin@canteen.com",
+  "password": "admin123"
+}
+Success Response (200 OK)
+json
+{
+  "message": "Login successful",
+  "token": "eyJhbGciOiJIUzI1Ni...",
+  "email": "admin@canteen.com",
+  "role": "admin" 
+}
+(Note: role will be either "admin" or "student")
+
+3. Get All Menu Items (Public)
+Returns a list of all items. No token required.
 
 Endpoint: GET /api/menu
 Query Params (Optional): ?day=monday
 
 Success Response (200 OK)
-Note: If the database is empty, it returns an empty array [], never null.
-
 json
 {
   "items": [
     {
       "id": 1,
       "day": "monday",
-      "name": "Paneer Tikka",
-      "type": "veg"
+      "meal": "breakfast",
+      "name": "Pancakes",
+      "type": "veg",
+      "image_url": ""
     }
   ]
 }
-Error Response (400 Bad Request)
-If an invalid day is passed (e.g., ?day=funday).
+4. Upload an Image (Admin Only)
+Uploads a file and returns the URL to be used when creating a menu item.
+Requires: Authorization: Bearer <TOKEN>
+Headers: multipart/form-data (NOT JSON)
 
+Endpoint: POST /api/upload
+Form Field: image (The file)
+
+Success Response (200 OK)
 json
 {
-  "error": "VALIDATION",
-  "message": "invalid day"
+  "image_url": "/uploads/171234567.jpg"
 }
-2. Create a Menu Item
+5. Create a Menu Item (Admin Only)
 Adds a new item to the menu.
+Requires: Authorization: Bearer <TOKEN>
+Headers: Content-Type: application/json
 
 Endpoint: POST /api/menu
-Headers: Content-Type: application/json
 
 Request Body
 json
 {
   "day": "monday",
+  "meal": "lunch",
   "name": "Paneer Tikka",
-  "type": "veg"
+  "type": "veg",
+  "image_url": "/uploads/171234567.jpg"
 }
 Success Response (201 Created)
 Returns the newly created item (including the auto-generated id).
 
-json
-{
-  "id": 1,
-  "day": "monday",
-  "name": "Paneer Tikka",
-  "type": "veg"
-}
 Error Responses
-400 Bad Request (Missing fields or invalid values):
-
-json
-{
-  "error": "VALIDATION",
-  "message": "type must be veg or non-veg"
-}
-409 Conflict (Duplicate rule: same name on same day):
+400 Bad Request (Invalid meal or day)
+409 Conflict (Duplicate rule: same name on same day AND meal)
 
 json
 {
   "error": "DUPLICATE_ITEM",
   "message": "item already exists on this day"
 }
-3. Update a Menu Item
+6. Update a Menu Item (Admin Only)
 Updates an existing item.
-
-Endpoint: PUT /api/menu/{id}
+Requires: Authorization: Bearer <TOKEN>
 Headers: Content-Type: application/json
 
+Endpoint: PUT /api/menu/{id}
+
 Request Body
-json
-{
-  "day": "monday",
-  "name": "Dal Tadka",
-  "type": "veg"
-}
+Same as Create.
+
 Success Response (200 OK)
 Returns the updated item.
 
-json
-{
-  "id": 1,
-  "day": "monday",
-  "name": "Dal Tadka",
-  "type": "veg"
-}
-Error Responses
-400 Bad Request (Invalid ID or invalid body):
-
-json
-{
-  "error": "VALIDATION",
-  "message": "invalid id"
-}
-404 Not Found (ID does not exist):
-
-json
-{
-  "error": "NOT_FOUND",
-  "message": "menu item not found"
-}
-409 Conflict (Renaming an item to a name that already exists on that day):
-
-json
-{
-  "error": "DUPLICATE_ITEM",
-  "message": "item already exists on this day"
-}
-4. Delete a Menu Item
+7. Delete a Menu Item (Admin Only)
 Deletes an item from the menu.
+Requires: Authorization: Bearer <TOKEN>
 
 Endpoint: DELETE /api/menu/{id}
 
 Success Response (204 No Content)
-The body is completely empty. (Do not attempt to parse JSON from this response).
-
-Error Response
-404 Not Found (ID does not exist):
-
-json
-{
-  "error": "NOT_FOUND",
-  "message": "menu item not found"
-}
-text
-
----
+The body is completely empty.
 
 

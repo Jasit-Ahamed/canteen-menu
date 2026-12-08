@@ -20,11 +20,11 @@ func (r *MenuRepo) List(ctx context.Context, day *domain.Day) ([]domain.MenuItem
 		rows pgx.Rows
 		err  error
 	)
-	// Notice the COALESCE(image_url, '') below:
+	// Notice the COALESCE here! It prevents NULL crashes.
 	if day == nil {
-		rows, err = r.pool.Query(ctx, `SELECT id, day, name, type, COALESCE(image_url, '') FROM menu_items ORDER BY id`)
+		rows, err = r.pool.Query(ctx, `SELECT id, day, meal, name, type, COALESCE(image_url, '') FROM menu_items ORDER BY id`)
 	} else {
-		rows, err = r.pool.Query(ctx, `SELECT id, day, name, type, COALESCE(image_url, '') FROM menu_items WHERE day=$1 ORDER BY id`, *day)
+		rows, err = r.pool.Query(ctx, `SELECT id, day, meal, name, type, COALESCE(image_url, '') FROM menu_items WHERE day=$1 ORDER BY id`, *day)
 	}
 	if err != nil {
 		return nil, err
@@ -34,7 +34,8 @@ func (r *MenuRepo) List(ctx context.Context, day *domain.Day) ([]domain.MenuItem
 	var out []domain.MenuItem
 	for rows.Next() {
 		var it domain.MenuItem
-		if err := rows.Scan(&it.ID, &it.Day, &it.Name, &it.Type, &it.ImageURL); err != nil {
+		// Make sure you are scanning the meal and image_url into the struct!
+		if err := rows.Scan(&it.ID, &it.Day, &it.Meal, &it.Name, &it.Type, &it.ImageURL); err != nil {
 			return nil, err
 		}
 		out = append(out, it)
@@ -44,10 +45,10 @@ func (r *MenuRepo) List(ctx context.Context, day *domain.Day) ([]domain.MenuItem
 
 func (r *MenuRepo) Create(ctx context.Context, it domain.MenuItem) (domain.MenuItem, error) {
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO menu_items (day, name, type, image_url) VALUES ($1,$2,$3,$4)
-		 RETURNING id, day, name, type, COALESCE(image_url, '')`,
-		it.Day, it.Name, it.Type, it.ImageURL,
-	).Scan(&it.ID, &it.Day, &it.Name, &it.Type, &it.ImageURL)
+		`INSERT INTO menu_items (day, meal, name, type, image_url) VALUES ($1,$2,$3,$4,$5)
+		 RETURNING id, day, meal, name, type, COALESCE(image_url, '')`,
+		it.Day, it.Meal, it.Name, it.Type, it.ImageURL,
+	).Scan(&it.ID, &it.Day, &it.Meal, &it.Name, &it.Type, &it.ImageURL)
 
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -58,10 +59,10 @@ func (r *MenuRepo) Create(ctx context.Context, it domain.MenuItem) (domain.MenuI
 
 func (r *MenuRepo) Update(ctx context.Context, it domain.MenuItem) (domain.MenuItem, error) {
 	err := r.pool.QueryRow(ctx,
-		`UPDATE menu_items SET day=$1, name=$2, type=$3, image_url=$4 WHERE id=$5
-		 RETURNING id, day, name, type, COALESCE(image_url, '')`,
-		it.Day, it.Name, it.Type, it.ImageURL, it.ID,
-	).Scan(&it.ID, &it.Day, &it.Name, &it.Type, &it.ImageURL)
+		`UPDATE menu_items SET day=$1, meal=$2, name=$3, type=$4, image_url=$5 WHERE id=$6
+		 RETURNING id, day, meal, name, type, COALESCE(image_url, '')`,
+		it.Day, it.Meal, it.Name, it.Type, it.ImageURL, it.ID,
+	).Scan(&it.ID, &it.Day, &it.Meal, &it.Name, &it.Type, &it.ImageURL)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.MenuItem{}, domain.ErrItemNotFound

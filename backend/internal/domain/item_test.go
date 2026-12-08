@@ -8,11 +8,16 @@ func TestMenuItem_Validate(t *testing.T) {
 		item    MenuItem
 		wantErr error
 	}{
-		{"valid veg", MenuItem{Day: Monday, Name: "Paneer", Type: Veg}, nil},
-		{"valid non-veg", MenuItem{Day: Tuesday, Name: "Chicken", Type: NonVeg}, nil},
-		{"bad day", MenuItem{Day: "funday", Name: "Paneer", Type: Veg}, ErrInvalidDay},
-		{"empty name", MenuItem{Day: Monday, Name: "", Type: Veg}, ErrInvalidName},
-		{"bad type", MenuItem{Day: Monday, Name: "Paneer", Type: "meat"}, ErrInvalidType},
+		// Valid items
+		{"valid breakfast", MenuItem{Day: Monday, Meal: Breakfast, Name: "Pancakes", Type: Veg}, nil},
+		{"valid lunch", MenuItem{Day: Tuesday, Meal: Lunch, Name: "Paneer", Type: Veg}, nil},
+		{"valid dinner", MenuItem{Day: Friday, Meal: Dinner, Name: "Chicken", Type: NonVeg}, nil},
+		
+		// Invalid items
+		{"bad day", MenuItem{Day: "funday", Meal: Lunch, Name: "Pizza", Type: Veg}, ErrInvalidDay},
+		{"bad meal", MenuItem{Day: Monday, Meal: "midnight_snack", Name: "Pizza", Type: Veg}, ErrInvaildMeal}, // New test
+		{"empty name", MenuItem{Day: Monday, Meal: Lunch, Name: "", Type: Veg}, ErrInvalidName},
+		{"bad type", MenuItem{Day: Monday, Meal: Lunch, Name: "Paneer", Type: "meat"}, ErrInvalidType},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
