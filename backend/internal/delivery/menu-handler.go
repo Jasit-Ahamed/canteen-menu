@@ -5,7 +5,13 @@ import (
 	"canteen-menu/internal/domain"
 	"canteen-menu/internal/httpx"
 	"canteen-menu/internal/repo"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"net/http"
+	"os"
+	"time"
 )
 
 type MenuHandler struct{ repo repo.MenuRepository }
@@ -93,4 +99,47 @@ func (h *MenuHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+type loginBody struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// signToken produces an HMAC-SHA256 hex token: "role.timestamp.sig"
+func signToken(role, secret string) string {
+	payload := fmt.Sprintf("%s.%d", role, time.Now().Unix())
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(payload))
+	return payload + "." + hex.EncodeToString(mac.Sum(nil))
+}
+
+func (h *MenuHandler) Login(w http.ResponseWriter, r *http.Request) {
+	var b loginBody
+	if err := httpx.DecodeJSON(r, &b); err != nil {
+		httpx.WriteError(w, apperr.NewValidation("invalid JSON body"))
+		return
+	}
+
+	adminEmail := os.Getenv("ADMIN_EMAIL")
+	adminPassword := os.Getenv("ADMIN_PASSWORD")
+	secret := os.Getenv("TOKEN_SECRET")
+	if secret == "" {
+		secret = "canteen-secret-key"
+	}
+
+	role := "student"
+	if b.Email == adminEmail {
+		if b.Password != adminPassword {
+			httpx.WriteError(w, apperr.NewUnauthorized("invalid credentials"))
+			return
+		}
+		role = "admin"
+	}
+
+	token := signToken(role, secret)
+	httpx.WriteJSON(w, 200, map[string]string{
+		"token": token,
+		"role":  role,
+	})
 }

@@ -13,9 +13,11 @@ func NewRouter(h *MenuHandler, allowedOrigin string) *chi.Mux {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{allowedOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Content-Type"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization"},
 		AllowCredentials: false,
 	}))
+
+	r.Post("/api/login", h.Login)
 
 	r.Route("/api/menu", func(r chi.Router) {
 		r.Get("/", h.List)

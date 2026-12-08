@@ -17,6 +17,10 @@ func NewValidation(msg string) *AppError {
 	return &AppError{Code: "VALIDATION", Message: msg, Status: 400}
 }
 
+func NewUnauthorized(msg string) *AppError {
+	return &AppError{Code: "UNAUTHORIZED", Message: msg, Status: 401}
+}
+
 func From(err error) *AppError {
 	switch {
 	case errors.Is(err, domain.ErrItemNotFound):

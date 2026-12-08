@@ -1,0 +1,262 @@
+
+/* Main login page */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #fff8f1, #fff0e3);
+}
+
+/* Login card */
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 38px;
+  background: #ffffff;
+  border: 1px solid #f5e8dc;
+  border-radius: 22px;
+  box-shadow: 0 12px 40px rgba(112, 76, 48, 0.09);
+  box-sizing: border-box;
+}
+
+/* Logo */
+.login-logo {
+  text-align: center;
+  font-size: 46px;
+  margin-bottom: 14px;
+}
+
+/* Headings */
+.login-card h1,
+.login-card h2 {
+  text-align: center;
+  color: #49372b;
+}
+
+.login-card h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.login-card h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 26px 0;
+}
+
+/* Subtitle */
+.login-subtitle {
+  text-align: center;
+  color: #99887b;
+  font-size: 14px;
+  margin: 10px 0 26px;
+}
+
+/* Student / Admin selector */
+.login-role-selector {
+  display: flex;
+  gap: 8px;
+  padding: 5px;
+  background: #fff4e9;
+  border: 1px solid #f5e5d5;
+  border-radius: 13px;
+}
+
+.role-button {
+  flex: 1;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #887466;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.role-button:hover {
+  color: #df773b;
+}
+
+.role-button.active {
+  background: #df773b;
+  color: #ffffff;
+  box-shadow: 0 3px 9px rgba(223, 119, 59, 0.2);
+}
+
+/* Form labels */
+.login-card form label {
+  display: block;
+  margin: 17px 0 8px;
+  color: #59483b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Email and password inputs */
+.login-card form input {
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border: 1px solid #eadbcd;
+  border-radius: 11px;
+  outline: none;
+  box-sizing: border-box;
+  background: #fffaf5;
+  color: #49372b;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.login-card form input::placeholder {
+  color: #b2a398;
+  opacity: 1;
+}
+
+.login-card form input:focus {
+  border-color: #df773b;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(223, 119, 59, 0.1);
+}
+
+.login-card form input:-webkit-autofill,
+.login-card form input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #fffaf5 inset, 0 0 0 3px rgba(223, 119, 59, 0.1);
+  -webkit-text-fill-color: #49372b;
+  caret-color: #49372b;
+  border-color: #eadbcd;
+}
+
+.login-card form input:-webkit-autofill:focus {
+  border-color: #df773b;
+}
+
+/* Password wrapper */
+.password-wrapper {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 48px;
+  border: 1px solid #eadbcd;
+  border-radius: 11px;
+  background: #fffaf5;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.password-wrapper:focus-within {
+  border-color: #df773b;
+  box-shadow: 0 0 0 3px rgba(223, 119, 59, 0.1);
+}
+
+.password-wrapper input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #49372b !important;
+}
+
+.password-wrapper input:-webkit-autofill,
+.password-wrapper input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #fffaf5 inset !important;
+  -webkit-text-fill-color: #49372b !important;
+  caret-color: #49372b;
+}
+
+.password-wrapper button {
+  height: 100%;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: #df773b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-wrapper button:hover {
+  color: #c9632c;
+}
+
+/* Sign in button */
+.login-button {
+  width: 100%;
+  height: 49px;
+  margin-top: 26px;
+  border: none;
+  border-radius: 11px;
+  background: #df773b;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.login-button:hover {
+  background: #c9632c;
+  box-shadow: 0 5px 14px rgba(223, 119, 59, 0.2);
+}
+
+.login-button:active {
+  transform: scale(0.99);
+}
+
+/* Footer */
+.login-footer {
+  text-align: center;
+  color: #ad9d90;
+  font-size: 12px;
+  margin-top: 26px;
+}
+
+/* Create Student Account link */
+.login-register-link {
+  text-align: center;
+  color: #99887b;
+  font-size: 13px;
+  margin-top: 18px;
+  margin-bottom: 0;
+}
+
+.register-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #df773b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.register-link-btn:hover {
+  color: #c9632c;
+}
+
+/* Login error message */
+.login-error {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #fff0ee;
+  border: 1px solid #f5c5bc;
+  color: #c0392b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.login-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
