@@ -9,61 +9,73 @@ import (
 	"canteen-menu/internal/repo"
 )
 
+// MenuHandler contains menu and user repositories.
 type MenuHandler struct {
 	repo     repo.MenuRepository
 	userRepo repo.UserRepository
 }
 
-func NewMenuHandler(r repo.MenuRepository, userRepos ...repo.UserRepository) *MenuHandler {
+// NewMenuHandler initializes both repositories.
+func NewMenuHandler(r repo.MenuRepository, users ...repo.UserRepository) *MenuHandler {
 	h := &MenuHandler{repo: r}
-	if len(userRepos) > 0 {
-		h.userRepo = userRepos[0]
+	if len(users) > 0 {
+		h.userRepo = users[0]
 	}
 	return h
 }
 
-// Updated struct to accept image_url from the frontend JSON
+// Request body for menu creation and updates.
 type itemBody struct {
 	Day      string `json:"day"`
-	Name     string `json:"name"`
 	Meal     string `json:"meal"`
+	Name     string `json:"name"`
 	Type     string `json:"type"`
 	ImageURL string `json:"image_url"`
 }
 
+// List retrieves menu items.
 func (h *MenuHandler) List(w http.ResponseWriter, r *http.Request) {
 	var dayPtr *domain.Day
+
 	if d := r.URL.Query().Get("day"); d != "" {
 		day := domain.Day(d)
+
 		if !day.Valid() {
 			httpx.WriteError(w, domain.ErrInvalidDay)
 			return
 		}
+
 		dayPtr = &day
 	}
+
 	items, err := h.repo.List(r.Context(), dayPtr)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
 	}
+
 	if items == nil {
 		items = []domain.MenuItem{}
 	}
-	httpx.WriteJSON(w, 200, map[string]any{"items": items})
+
+	httpx.WriteJSON(w, 200, map[string]any{
+		"items": items,
+	})
 }
 
+// Create creates a menu item.
 func (h *MenuHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var b itemBody
+
 	if err := httpx.DecodeJSON(r, &b); err != nil {
 		httpx.WriteError(w, apperr.NewValidation("invalid JSON body"))
 		return
 	}
 
-	// Added ImageURL here
 	it := domain.MenuItem{
 		Day:      domain.Day(b.Day),
-		Name:     b.Name,
 		Meal:     domain.Meal(b.Meal),
+		Name:     b.Name,
 		Type:     domain.Type(b.Type),
 		ImageURL: b.ImageURL,
 	}
@@ -78,9 +90,11 @@ func (h *MenuHandler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
+
 	httpx.WriteJSON(w, 201, created)
 }
 
+// Update updates an existing menu item.
 func (h *MenuHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := httpx.ParseID(r)
 	if err != nil {
@@ -89,17 +103,17 @@ func (h *MenuHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var b itemBody
+
 	if err := httpx.DecodeJSON(r, &b); err != nil {
 		httpx.WriteError(w, apperr.NewValidation("invalid JSON body"))
 		return
 	}
 
-	// Added ImageURL here as well
 	it := domain.MenuItem{
 		ID:       id,
 		Day:      domain.Day(b.Day),
-		Name:     b.Name,
 		Meal:     domain.Meal(b.Meal),
+		Name:     b.Name,
 		Type:     domain.Type(b.Type),
 		ImageURL: b.ImageURL,
 	}
@@ -114,18 +128,22 @@ func (h *MenuHandler) Update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
+
 	httpx.WriteJSON(w, 200, updated)
 }
 
+// Delete removes a menu item.
 func (h *MenuHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := httpx.ParseID(r)
 	if err != nil {
 		httpx.WriteError(w, apperr.NewValidation("invalid id"))
 		return
 	}
+
 	if err := h.repo.Delete(r.Context(), id); err != nil {
 		httpx.WriteError(w, err)
 		return
 	}
+
 	w.WriteHeader(http.StatusNoContent)
 }
